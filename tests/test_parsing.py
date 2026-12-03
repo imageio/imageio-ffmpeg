@@ -109,6 +109,27 @@ def test_get_correct_fps2():
     assert info["fps"] == 29.27
 
 
+def test_source_metadata_uses_mapped_video_stream():
+    sample = dedent(r"""
+        ffmpeg version 8.0 Copyright (c) the FFmpeg developers
+          built with clang
+        Input #0, matroska,webm, from 'two-tracks.mkv':
+          Duration: 00:00:01.00, start: 0.000000
+          Stream #0:0: Video: ffv1, yuv420p, 16x16, 1 fps, 1 tbr
+          Stream #0:1(eng): Video: h264 (High), yuv444p, 32x32, 10 fps, 10 tbr
+        Stream mapping:
+          Stream #0:1 -> #0:0 (h264 (native) -> rawvideo (native))
+        Output #0, image2pipe, to 'pipe:':
+          Stream #0:0: Video: rawvideo (RGB[24]), rgb24, 24x24, 5 fps, 5 tbn
+    """)
+    meta = parse_ffmpeg_header(sample)
+    assert meta["codec"] == "h264"
+    assert meta["pix_fmt"] == "yuv444p"
+    assert meta["fps"] == 10
+    assert meta["source_size"] == (32, 32)
+    assert meta["size"] == (24, 24)
+
+
 def test_get_correct_rotation():
     # from issue imageio-ffmpeg#38
 

@@ -126,13 +126,21 @@ def parse_ffmpeg_header(text):
     ver = lines[0].split("version", 1)[-1].split("Copyright")[0]
     meta["ffmpeg_version"] = ver.strip() + " " + lines[1].strip()
 
-    # get the output line that speaks about video
+    # Find the input video stream that ffmpeg mapped to the rawvideo output.
     videolines = [
         l for l in lines if l.lstrip().startswith("Stream ") and " Video: " in l
     ]
 
+    source_line = videolines[0]
+    mapping = re.search(r"^\s*Stream (#\d+:\d+) -> #0:0\b", text, re.MULTILINE)
+    if mapping:
+        stream = re.compile(r"^\s*Stream " + mapping[1] + r"\b")
+        source_line = next(
+            (line for line in videolines if stream.match(line)), source_line
+        )
+
     # Codec and pix_fmt hint
-    line = videolines[0]
+    line = source_line
     meta["codec"] = line.split("Video: ", 1)[-1].lstrip().split(" ", 1)[0].strip()
     meta["pix_fmt"] = re.split(
         # use a negative lookahead regexp to ignore commas that are contained
@@ -156,19 +164,12 @@ def parse_ffmpeg_header(text):
             audio_line.split("Audio: ", 1)[-1].lstrip().split(" ", 1)[0].strip()
         )
 
-    # get the frame rate.
-    # matches can be empty, see #171, assume nframes = inf
-    # the regexp omits values of "1k tbr" which seems a specific edge-case #262
-    # it seems that tbr is generally to be preferred #262
-    fps = 0
-    for line in [videolines[0]]:
-        matches = re.findall(r" ([0-9]+\.?[0-9]*) (fps)", line)
-        if matches:
-            fps = float(matches[0][0].strip())
-    meta["fps"] = fps
+    # Keep the source fps even when the caller changes the output frame rate.
+    match = re.search(r" ([0-9]+\.?[0-9]*) fps", source_line)
+    meta["fps"] = float(match[1]) if match else 0
 
     # get the size of the original stream, of the form 460x320 (w x h)
-    line = videolines[0]
+    line = source_line
     match = re.search(" [0-9]*x[0-9]*(,| )", line)
     parts = line[match.start() : match.end() - 1].split("x")
     meta["source_size"] = tuple(map(int, parts))
