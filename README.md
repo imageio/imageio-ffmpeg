@@ -289,8 +289,9 @@ def get_ffmpeg_exe():
     Get the ffmpeg executable file. This can be the binary defined by
     the IMAGEIO_FFMPEG_EXE environment variable, the binary distributed
     with imageio-ffmpeg, an ffmpeg binary installed with conda, or the
-    system ffmpeg (in that order). A RuntimeError is raised if no valid
-    ffmpeg could be found.
+    system ffmpeg (in that order). A nonempty IMAGEIO_FFMPEG_EXE value
+    is returned as-is, without validation or fallback. If no override is
+    set and automatic detection finds no valid ffmpeg, raise RuntimeError.
     """
 ```
 
