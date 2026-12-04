@@ -205,6 +205,14 @@ def test_write1():
         assert count == n
 
 
+def test_write_close_reports_encoder_failure(tmp_path):
+    gen = imageio_ffmpeg.write_frames(tmp_path / "missing" / "out.mp4", (16, 16))
+    gen.send(None)
+    gen.send(bytes(16 * 16 * 3))
+    with raises(IOError, match="FFMPEG exited with code"):
+        gen.close()
+
+
 @no_warnings_allowed
 def test_write_fps_precision():
     """Issue #116: fps must not be rounded to two decimals when writing.
