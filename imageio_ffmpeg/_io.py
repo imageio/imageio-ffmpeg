@@ -676,7 +676,8 @@ def write_frames(
 
     finally:
         # Make sure that ffmpeg is terminated.
-        if p.poll() is None:
+        returncode = p.poll()
+        if returncode is None:
             # Tell ffmpeg that we're done
             try:
                 p.stdin.close()
@@ -690,7 +691,8 @@ def write_frames(
                     while (time.time() < etime) and p.poll() is None:
                         time.sleep(0.01)
                 finally:
-                    if p.poll() is None:  # pragma: no cover
+                    returncode = p.poll()
+                    if returncode is None:  # pragma: no cover
                         logger.warning(
                             "We had to kill ffmpeg to stop it. "
                             + "Consider increasing ffmpeg_timeout, "
@@ -704,7 +706,8 @@ def write_frames(
                     while p.poll() is None:
                         time.sleep(0.01)
                 finally:  # the above can raise e.g. by ctrl-c or systemexit
-                    if p.poll() is None:  # pragma: no cover
+                    returncode = p.poll()
+                    if returncode is None:  # pragma: no cover
                         p.kill()
 
             else:  #  stop_policy == "kill":
@@ -715,3 +718,8 @@ def write_frames(
             p.stdout.close()
         except Exception:
             pass
+
+    if nframes and returncode:
+        raise IOError(
+            "FFMPEG exited with code {} writing {!r}".format(returncode, path)
+        )
