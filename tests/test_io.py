@@ -158,6 +158,21 @@ def test_reading5():
     assert count == 36
 
 
+def test_reading_reports_ffmpeg_error_after_a_complete_frame(tmp_path):
+    (tmp_path / "frame.ppm").write_bytes(b"P6\n2 2\n255\n" + bytes(12))
+    (tmp_path / "empty.ppm").touch()
+    playlist = tmp_path / "frames.txt"
+    playlist.write_text("file 'frame.ppm'\nfile 'empty.ppm'\n")
+
+    frames = imageio_ffmpeg.read_frames(
+        playlist, input_params=["-xerror", "-f", "concat"]
+    )
+    assert next(frames)["size"] == (2, 2)
+    assert next(frames) == bytes(12)
+    with raises(RuntimeError, match="FFmpeg exited with code"):
+        next(frames)
+
+
 @no_warnings_allowed
 def test_reading_invalid_video():
     """

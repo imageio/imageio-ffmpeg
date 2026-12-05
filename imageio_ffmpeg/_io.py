@@ -278,6 +278,7 @@ def read_frames(
 
     # Init policy by which to terminate ffmpeg. May be set to "kill" later.
     stop_policy = "timeout"  # not wait; ffmpeg should be able to quit quickly
+    check_exit = False
 
     # Enter try block directly after opening the process.
     # We terminate ffmpeg in the finally clause.
@@ -328,6 +329,7 @@ def read_frames(
                     extra_bytes = process.stdout.read(framesize_bytes - len(bb))
                     if not extra_bytes:
                         if len(bb) == 0:
+                            check_exit = True
                             return
                         else:
                             raise RuntimeError(
@@ -355,9 +357,6 @@ def read_frames(
         raise
 
     finally:
-        # Stop the LogCatcher thread, which reads from stderr.
-        log_catcher.stop_me()
-
         # Make sure that ffmpeg is terminated.
         if process.poll() is None:
             # Ask ffmpeg to quit
@@ -388,11 +387,21 @@ def read_frames(
                 finally:
                     if process.poll() is None:  # pragma: no cover
                         logger.warning("We had to kill ffmpeg to stop it.")
+                        check_exit = False
                         process.kill()
 
             else:  # stop_policy == "kill"
                 # Just kill it
                 process.kill()
+
+        try:
+            if check_exit and process.returncode:
+                msg = "FFmpeg exited with code {}\n=== stderr ===\n{}"
+                raise RuntimeError(
+                    msg.format(process.returncode, log_catcher.get_text(0.4))
+                )
+        finally:
+            log_catcher.stop_me()
 
 
 def write_frames(
