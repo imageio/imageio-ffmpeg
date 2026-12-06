@@ -153,7 +153,11 @@ def parse_ffmpeg_header(text):
     if len(audiolines) > 0:
         audio_line = audiolines[0]
         meta["audio_codec"] = (
-            audio_line.split("Audio: ", 1)[-1].lstrip().split(" ", 1)[0].strip()
+            audio_line.split("Audio: ", 1)[-1]
+            .lstrip()
+            .split(" ", 1)[0]
+            .strip()
+            .rstrip(",")
         )
 
     # get the frame rate.
@@ -197,12 +201,13 @@ def parse_ffmpeg_header(text):
     meta["rotate"] = int(rotate)
 
     # get duration (in seconds)
-    line = [l for l in lines if "Duration: " in l][0]
-    match = re.search(" [0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9]", line)
     duration = 0
-    if match is not None:
-        hms = line[match.start() + 1 : match.end()].split(":")
-        duration = cvsecs(*hms)
+    duration_lines = [l for l in lines if "Duration: " in l]
+    if duration_lines:
+        match = re.search(r" ([0-9]+:[0-9][0-9]:[0-9][0-9]\.[0-9]+)", duration_lines[0])
+        if match is not None:
+            hms = match.group(1).split(":")
+            duration = cvsecs(*hms)
     meta["duration"] = duration
 
     return meta
