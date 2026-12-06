@@ -196,6 +196,28 @@ def test_comma_in_pixel_format():
     assert info["pix_fmt"] == "yuv420p(tv, progressive)"
 
 
+def test_missing_and_long_duration_and_audio_codec_comma():
+    base = dedent(r"""
+        ffmpeg version 6.1 Copyright (c) 2000-2023 the FFmpeg developers
+          built with gcc 13
+        Input #0, mpegts, from 'pipe:0':
+          Stream #0:0: Video: h264, yuv420p, 1280x720, 30 fps
+          Stream #0:1: Audio: opus, 48000 Hz, stereo, fltp
+        Output #0, image2pipe, to 'pipe:':
+          Stream #0:0: Video: rawvideo, rgb24, 1280x720, 30 fps
+    """)
+    info = parse_ffmpeg_header(base)
+    assert info["duration"] == 0
+    assert info["audio_codec"] == "opus"
+
+    long_stream = base.replace(
+        "Input #0, mpegts, from 'pipe:0':\n",
+        "Input #0, mpegts, from 'pipe:0':\n  Duration: 102:30:15.50, start: 0.000000\n",
+    )
+    info_long = parse_ffmpeg_header(long_stream)
+    assert info_long["duration"] == 102 * 3600 + 30 * 60 + 15.50
+
+
 if __name__ == "__main__":
     test_cvsecs()
     test_limit_lines()
