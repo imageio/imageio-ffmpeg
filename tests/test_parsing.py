@@ -157,6 +157,27 @@ def test_get_correct_rotation():
     assert info["rotate"] == 270
 
 
+def test_display_matrix_rotation():
+    # Modern FFmpeg reports only the display matrix, not the rotate tag.
+    sample = dedent(r"""
+        ffmpeg version 7.1.6
+          built with gcc
+        Input #0, mov, from 'test.mp4':
+          Duration: 00:00:01.00, start: 0.000000
+          Stream #0:0: Video: mpeg4 (Simple Profile), yuv420p, 96x48, 12 fps
+            Side data:
+              displaymatrix: rotation of 90.00 degrees
+        Output #0, image2pipe, to 'pipe:':
+          Stream #0:0: Video: rawvideo (RGB[24]), rgb24, 48x96, 12 fps
+    """)
+
+    assert parse_ffmpeg_header(sample)["rotate"] == 270
+    assert parse_ffmpeg_header(sample.replace("90.00", "-90.00"))["rotate"] == 90
+    # A matrix on another stream does not describe this video.
+    other = sample.replace("Side data:", "Stream #0:1: Audio: aac, 44100 Hz")
+    assert parse_ffmpeg_header(other)["rotate"] == 0
+
+
 def test_comma_in_pixel_format():
     sample = dedent(r"""
         ffmpeg version 5.1.2 Copyright (c) 2000-2022 the FFmpeg developers

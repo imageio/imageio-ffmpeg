@@ -194,6 +194,17 @@ def parse_ffmpeg_header(text):
     rotate = 0
     if match is not None:
         rotate = match.groups()[0]
+    else:
+        # Newer FFmpeg reports the inverse angle in the input display matrix.
+        for line in lines[lines.index(videolines[0]) + 1 :]:
+            if line.lstrip().startswith(("Stream ", "Output ", "Input ")):
+                break
+            matrix = re.search(
+                r"displaymatrix: rotation of (-?\d+(?:\.\d+)?) degrees", line
+            )
+            if matrix:
+                rotate = round(-float(matrix[1])) % 360
+                break
     meta["rotate"] = int(rotate)
 
     # get duration (in seconds)
