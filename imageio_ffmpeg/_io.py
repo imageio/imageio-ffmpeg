@@ -30,7 +30,7 @@ h264_encoder_preference["libopenh264"] = 70
 h264_encoder_preference["libx264rgb"] = 50
 
 
-def ffmpeg_test_encoder(encoder):
+def ffmpeg_test_encoder(encoder, size=(256, 256), pix_fmt=None):
     # Use the null streams to validate if we can encode anything
     # https://trac.ffmpeg.org/wiki/Null
     cmd = [
@@ -39,9 +39,15 @@ def ffmpeg_test_encoder(encoder):
         "-f",
         "lavfi",
         "-i",
-        "nullsrc=s=256x256:d=8",
+        "nullsrc=s={}x{}:d=8".format(size[0], size[1]),
+        "-frames:v",
+        "1",
         "-vcodec",
         encoder,
+    ]
+    if pix_fmt:
+        cmd += ["-pix_fmt", pix_fmt]
+    cmd += [
         "-f",
         "null",
         "-",
@@ -121,10 +127,10 @@ def get_compiled_h264_encoders():
 
 
 @lru_cache()
-def get_first_available_h264_encoder():
+def get_first_available_h264_encoder(size=(256, 256), pix_fmt=None):
     compiled_encoders = get_compiled_h264_encoders()
     for encoder in compiled_encoders:
-        if ffmpeg_test_encoder(encoder):
+        if ffmpeg_test_encoder(encoder, size=size, pix_fmt=pix_fmt):
             return encoder
     else:
         raise RuntimeError(
@@ -505,6 +511,17 @@ def write_frames(
 
     # ----- Prepare
 
+    # Compute output size after macro_block_size alignment
+    out_w, out_h = size[0], size[1]
+    resized = False
+    if macro_block_size > 1:
+        if size[0] % macro_block_size > 0 or size[1] % macro_block_size > 0:
+            resized = True
+            if size[0] % macro_block_size > 0:
+                out_w += macro_block_size - (size[0] % macro_block_size)
+            if size[1] % macro_block_size > 0:
+                out_h += macro_block_size - (size[1] % macro_block_size)
+
     # Get parameters
     if not codec:
         if path.lower().endswith(".wmv"):
@@ -513,7 +530,9 @@ def write_frames(
             # available on windows.
             codec = "msmpeg4"
         else:
-            codec = get_first_available_h264_encoder()
+            codec = get_first_available_h264_encoder(
+                size=(out_w, out_h), pix_fmt=pix_fmt_out
+            )
 
     audio_params = ["-an"]
     if audio_path is not None and not path.lower().endswith(".gif"):
@@ -561,25 +580,18 @@ def write_frames(
     # 16 the default for the macro_block_size is 16. Check if image is
     # divisible, if not have ffmpeg upsize to nearest size and warn
     # user they should correct input image if this is not desired.
-    if macro_block_size > 1:
-        if size[0] % macro_block_size > 0 or size[1] % macro_block_size > 0:
-            out_w = size[0]
-            out_h = size[1]
-            if size[0] % macro_block_size > 0:
-                out_w += macro_block_size - (size[0] % macro_block_size)
-            if size[1] % macro_block_size > 0:
-                out_h += macro_block_size - (size[1] % macro_block_size)
-            cmd += ["-vf", "scale={}:{}".format(out_w, out_h)]
-            logger.warning(
-                "IMAGEIO FFMPEG_WRITER WARNING: input image is not"
-                " divisible by macro_block_size={}, resizing from {} "
-                "to {} to ensure video compatibility with most codecs "
-                "and players. To prevent resizing, make your input "
-                "image divisible by the macro_block_size or set the "
-                "macro_block_size to 1 (risking incompatibility).".format(
-                    macro_block_size, size[:2], (out_w, out_h)
-                )
+    if resized:
+        cmd += ["-vf", "scale={}:{}".format(out_w, out_h)]
+        logger.warning(
+            "IMAGEIO FFMPEG_WRITER WARNING: input image is not"
+            " divisible by macro_block_size={}, resizing from {} "
+            "to {} to ensure video compatibility with most codecs "
+            "and players. To prevent resizing, make your input "
+            "image divisible by the macro_block_size or set the "
+            "macro_block_size to 1 (risking incompatibility).".format(
+                macro_block_size, size[:2], (out_w, out_h)
             )
+        )
 
     # Rather than redirect stderr to a pipe, just set minimal
     # output from ffmpeg by default. That way if there are warnings
