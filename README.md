@@ -48,6 +48,17 @@ If you don't want to install the included ffmpeg, you can use pip with
 `--no-binary` or conda with `--no-deps`. Then use the
 `IMAGEIO_FFMPEG_EXE` environment variable if needed.
 
+### Minimal ffmpeg requirements
+
+When building a custom or minimal ffmpeg binary (for example with hardware acceleration), enable the following ffmpeg components used by `imageio-ffmpeg` alongside the codecs and container formats you intend to read or write:
+
+* Demuxers: `rawvideo` (`--enable-demuxer=rawvideo`)
+* Input devices: `lavfi` (`--enable-indev=lavfi`, used to probe available H.264 encoders)
+* Muxers: `image2pipe` (`--enable-muxer=image2pipe`), `null` (`--enable-muxer=null`)
+* Codecs: `rawvideo` encoder and decoder (`--enable-encoder=rawvideo`, `--enable-decoder=rawvideo`), plus a supported H.264 encoder (such as `libx264` or a hardware H.264 encoder) when `write_frames()` selects a default codec (or `msmpeg4` for `.wmv`)
+* Filters: `null` (`--enable-filter=null`), `nullsrc` (`--enable-filter=nullsrc`), `format` (`--enable-filter=format`), `scale` (`--enable-filter=scale`, used for pixel format conversion and `macro_block_size` resizing)
+* Protocols: `pipe` (`--enable-protocol=pipe`), `file` (`--enable-protocol=file`)
+
 
 ## Example usage
 
