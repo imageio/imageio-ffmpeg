@@ -133,7 +133,7 @@ def parse_ffmpeg_header(text):
 
     # Codec and pix_fmt hint
     line = videolines[0]
-    meta["codec"] = line.split("Video: ", 1)[-1].lstrip().split(" ", 1)[0].strip()
+    meta["codec"] = line.split("Video: ", 1)[-1].lstrip().split(" ", 1)[0].rstrip(",")
     meta["pix_fmt"] = re.split(
         # use a negative lookahead regexp to ignore commas that are contained
         # within a parenthesis
