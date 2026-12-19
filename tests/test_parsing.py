@@ -196,6 +196,17 @@ def test_comma_in_pixel_format():
     assert info["pix_fmt"] == "yuv420p(tv, progressive)"
 
 
+def test_codec_without_profile():
+    sample = dedent("""
+        ffmpeg version 7.1
+          built with gcc
+          Duration: 00:00:00.12, start: 0.000000, bitrate: 55 kb/s
+          Stream #0:0: Video: ffv1, yuv420p(tv, progressive), 16x16, 25 fps
+          Stream #0:0: Video: rawvideo, rgb24, 16x16, 25 fps
+    """)
+    assert parse_ffmpeg_header(sample)["codec"] == "ffv1"
+
+
 if __name__ == "__main__":
     test_cvsecs()
     test_limit_lines()
