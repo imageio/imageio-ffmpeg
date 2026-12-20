@@ -462,16 +462,20 @@ def test_write_big_frames():
 
 @no_warnings_allowed
 def test_write_audio_path():
-    # Provide an audio
-
+    output_params = ["-metadata", "title=example"]
     gen = imageio_ffmpeg.write_frames(
-        test_file2, (64, 64), audio_path=test_file3, audio_codec="aac"
+        test_file2,
+        (64, 64),
+        audio_path=test_file3,
+        audio_codec="aac",
+        output_params=output_params,
     )
     gen.send(None)  # seed
     for i in range(9):
         data = bytes([min(255, 100 + i * 10)] * 64 * 64 * 3)
         gen.send(data)
     gen.close()
+    assert output_params == ["-metadata", "title=example"]
     # Check nframes
     nframes, nsecs = imageio_ffmpeg.count_frames_and_secs(test_file2)
     assert nframes == 9

@@ -518,6 +518,7 @@ def write_frames(
     audio_params = ["-an"]
     if audio_path is not None and not path.lower().endswith(".gif"):
         audio_params = ["-i", audio_path]
+        output_params = output_params.copy()
         if audio_codec is not None:
             output_params += ["-acodec", audio_codec]
         output_params += ["-map", "0:v:0", "-map", "1:a:0"]
