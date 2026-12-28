@@ -8,6 +8,7 @@ import time
 import types
 import warnings
 from fractions import Fraction
+from pathlib import Path
 
 from pytest import raises, skip
 from testutils import (
@@ -481,6 +482,23 @@ def test_write_audio_path():
 
     assert nframes == 9
     assert audio_codec == "aac"
+
+
+def test_write_audio_pathlib(tmp_path):
+    output = tmp_path / "with audio.mp4"
+    writer = imageio_ffmpeg.write_frames(
+        output, (64, 64), audio_path=Path(test_file3), audio_codec="aac"
+    )
+    writer.send(None)
+    writer.send(bytes(64 * 64 * 3))
+    writer.close()
+
+    reader = imageio_ffmpeg.read_frames(output)
+    try:
+        assert next(reader)["audio_codec"] == "aac"
+        assert len(next(reader)) == 64 * 64 * 3
+    finally:
+        reader.close()
 
 
 def test_get_compiled_h264_encoders():
