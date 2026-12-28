@@ -448,7 +448,7 @@ def write_frames(
             ffmpeg needs depends on CPU speed, compression, and frame size.
         input_params (list): Additional ffmpeg input command line parameters.
         output_params (list): Additional ffmpeg output command line parameters.
-        audio_path (str): A input file path for encoding with an audio stream.
+        audio_path (str or pathlib.Path): Input file containing the audio stream.
             Default None, no audio.
         audio_codec (str): The audio codec to use if audio_path is provided.
             "copy" will try to use audio_path's audio codec without re-encoding.
@@ -461,6 +461,9 @@ def write_frames(
         path = str(path)
     if not isinstance(path, str):
         raise TypeError("Video path must be a string or pathlib.Path.")
+
+    if isinstance(audio_path, pathlib.PurePath):
+        audio_path = str(audio_path)
 
     # The pix_fmt_out yuv420p is the best for the outpur to work in
     # QuickTime and most other players. These players only support
