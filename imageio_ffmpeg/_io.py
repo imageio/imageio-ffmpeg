@@ -255,6 +255,8 @@ def read_frames(
 
     assert isinstance(pix_fmt, str), "pix_fmt must be a string"
     assert isinstance(bits_per_pixel, int), "bpp and bits_per_pixel must be an int"
+    if bits_per_pixel <= 0:
+        raise ValueError("bits_per_pixel must be positive")
     assert isinstance(input_params, list), "input_params must be a list"
     assert isinstance(output_params, list), "output_params must be a list"
 
