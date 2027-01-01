@@ -42,8 +42,19 @@ def _get_ffmpeg_exe():
 
     # 2. Try from here
     exe = os.path.join(_get_bin_dir(), FNAME_PER_PLATFORM.get(plat, ""))
-    if exe and os.path.isfile(exe) and _is_valid_exe(exe):
-        return exe
+    if exe and os.path.isfile(exe):
+        # The bundled binary can lose its executable permission when it is
+        # copied to another machine, e.g. as part of a PyInstaller bundle
+        # (see #121). Restore the owner's execute bit before giving up on
+        # it. If that fails (e.g. a read-only filesystem), fall through to
+        # the other locations below.
+        if not plat.startswith("win") and not os.access(exe, os.X_OK):
+            try:
+                os.chmod(exe, os.stat(exe).st_mode | 0o100)
+            except OSError:
+                pass
+        if _is_valid_exe(exe):
+            return exe
 
     # 3. Try binary from conda package
     # (installed e.g. via `conda install ffmpeg -c conda-forge`)
